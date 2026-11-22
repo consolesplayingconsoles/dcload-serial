@@ -45,7 +45,9 @@ entry_addr:
 sr_data_k:
 	.long	sr_data
 sr_data:
-	.long	0x500000f0
+	! MD=1, BL=0, interrupts masked: with BL=1 (the 0x500000f0 this was) an exception is a manual reset to the
+	! BIOS (SH7750 manual), so the handler at VBR never ran and a crash took the loader with it
+	.long	0x400000f0
 vbr_data_k:
 	.long	vbr_data
 vbr_data:

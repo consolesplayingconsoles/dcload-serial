@@ -453,11 +453,20 @@ regdump:
 	mov.l val_addr,r0
 	jsr @r0
 	nop
+! send the same registers to the PC (dcload.c exception_report)
+	mov r15,r4
+	add #16,r4
+	mov.l exc_report_k,r0
+	mov.l @r0,r0
+	jsr @r0
+	nop
 ! return
 	lds.l @r15+,pr
 	rts
-	nop	
+	nop
 .align 4
+exc_report_k:
+	.long	0x8c004020
 fpscr_val_fr:
 	.long 0x00040001
 fpscr_val_xf:

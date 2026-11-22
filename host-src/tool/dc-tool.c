@@ -1123,6 +1123,47 @@ void execute(unsigned int address, unsigned int console) {
     printf("executing\n");
 }
 
+/* the loader's exception report (command 23, dcload-serial 1.0.7-cpc): EXPEVT, then the 66 registers its handler
+   saved. Printed as one line; the program's own R0-R7 are bank 0 (go.s starts it with SR.RB clear; the exception
+   switches to bank 1), then R8-R15 */
+static const char *expevt_name(unsigned int e) {
+    switch(e) {
+        case 0x040: return "TLB miss (read)";
+        case 0x060: return "TLB miss (write)";
+        case 0x080: return "initial page write";
+        case 0x0a0: return "TLB protection violation (read)";
+        case 0x0c0: return "TLB protection violation (write)";
+        case 0x0e0: return "address error (read)";
+        case 0x100: return "address error (write)";
+        case 0x120: return "FPU exception";
+        case 0x160: return "trapa";
+        case 0x180: return "illegal instruction";
+        case 0x1a0: return "slot illegal instruction";
+        case 0x1e0: return "user break";
+        case 0x800: return "FPU disabled";
+        case 0x820: return "slot FPU disabled";
+        default: return "unknown exception";
+    }
+}
+
+void dc_exception(void) {
+    unsigned int expevt, r[66];
+    int i;
+
+    expevt = recv_uint();
+    for(i = 0; i < 66; i++)
+        r[i] = recv_uint();
+    printf("EXCEPTION %03X %s PC=%08X PR=%08X SR=%08X", expevt, expevt_name(expevt), r[0], r[1], r[2]);
+    for(i = 0; i < 8; i++)
+        printf(" R%d=%08X", i, r[8 + i]);
+    for(i = 0; i < 8; i++)
+        printf(" R%d=%08X", 8 + i, r[24 + i]);
+    printf(" GBR=%08X MACH=%08X MACL=%08X FPSCR=%08X FPUL=%08X\n", r[3], r[6], r[7], r[32], r[49]);
+    printf("The console is back at the loader's idle screen.\n");
+    finish_serial();
+    exit(-2);
+}
+
 void do_console(unsigned char *path, unsigned char *isofile) {
     unsigned char command;
     int isofd;
@@ -1213,6 +1254,9 @@ void do_console(unsigned char *path, unsigned char *isofile) {
                 break;
             case 22:
                 dc_exit();
+                break;
+            case 23:
+                dc_exception();
                 break;
             default:
                 printf("Unimplemented command (%d) \n", command);

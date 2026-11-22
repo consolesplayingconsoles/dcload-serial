@@ -30,6 +30,8 @@ uint_to_string_k:
 	.long _uint_to_string
 exc_to_string_k:
 	.long _exception_code_to_string
+exc_report_k:
+	.long _exception_report
 
 realstart:
 	stc	sr,r0
@@ -91,7 +93,9 @@ _atexit:
 
 	.align 4
 sr_mask:
-	.long	0xefff7fff
+	! clears BL, FD and RB: after a crash the exception handler jumps back here with RB set; left set, the loader
+	! runs on register bank 1 and go() jumps through bank 0's stale r4 into the last program's data
+	.long	0xcfff7fff
 set_fpscr_k:
 	.long	___set_fpscr
 stack_k:

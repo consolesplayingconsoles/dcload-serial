@@ -25,7 +25,7 @@
 
 #include <string.h>
 
-#define NAME "dcload-serial " DCLOAD_VERSION
+#define NAME "dcload-serial " DCLOAD_VERSION "-cpc"
 
 #define INITIAL_SPEED   57600
 
@@ -52,6 +52,21 @@ unsigned int booted = NOT_BOOTED;
 
 void assign_wrkmem(unsigned char *user_buffer) {
     wrkmem = user_buffer;
+}
+
+void put_uint(unsigned int val);
+
+/* sends the exception handler's register block to the PC (command 23): EXPEVT, then the 66 words the handler saved
+   (PC, PR, SR, GBR, VBR, DBR, MACH, MACL, R0-R7 bank 0, R0-R7 bank 1, R8-R14, R15, FPSCR, FR0-FR15, FPUL, XF0-XF15).
+   dc-tool prints it, so a crash is reported where the program was started, not only on the screen */
+void exception_report(unsigned int *regs) {
+    int i;
+
+    scif_putchar(23);
+    put_uint(*(volatile unsigned int *)0xff000024);
+    for(i = 0; i < 66; i++)
+        put_uint(regs[i]);
+    scif_flush();
 }
 
 /* converts expevt value to description, used by exception handler */
